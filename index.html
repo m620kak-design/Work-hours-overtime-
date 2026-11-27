@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ساعات العمل</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f766e">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f5f6f8;--card:#fff;--text:#1b1f27;--mute:#6b7280;--pri:#0f766e;--ot:#d97706;--bd:#e5e7eb;--danger:#dc2626;--hol:#7c3aed;--ann:#2563eb}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12151a;--card:#1c2027;--text:#eceff4;--mute:#9aa3b2;--pri:#2dd4bf;--ot:#fbbf24;--bd:#2c323c;--danger:#f87171;--hol:#c4b5fd;--ann:#93c5fd}}
+:root[data-theme="dark"]{--bg:#12151a;--card:#1c2027;--text:#eceff4;--mute:#9aa3b2;--pri:#2dd4bf;--ot:#fbbf24;--bd:#2c323c;--danger:#f87171;--hol:#c4b5fd;--ann:#93c5fd}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;padding:16px;max-width:520px;margin-inline:auto}
+h1{font-size:20px;margin:4px 0 14px}
+h2{font-size:15px;margin:0 0 10px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.full{grid-column:1/-1}
+.stat{text-align:center}
+.stat small{color:var(--mute);display:block;font-size:12px}
+.stat b{font-size:22px;color:var(--pri)}
+.stat b.ot{color:var(--ot)}.stat b.hol{color:var(--hol)}.stat b.ann{color:var(--ann)}
+label{display:block;font-size:12px;color:var(--mute);margin-bottom:4px}
+input,select,textarea{width:100%;padding:10px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--text);font-size:16px;font-family:inherit}
+textarea{resize:vertical;min-height:44px}
+button{width:100%;margin-top:12px;padding:12px;border:0;border-radius:10px;background:var(--pri);color:#fff;font-size:16px;font-weight:600}
+button.sec{background:var(--ann)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--bd);font-size:14px}
+.row:last-child{border:0}
+.ot{color:var(--ot)}
+.mute{color:var(--mute);font-size:12px}
+.tag{display:inline-block;font-size:11px;padding:1px 8px;border-radius:99px;border:1px solid currentColor;margin-inline-start:6px}
+.tag.hol{color:var(--hol)}.tag.ann{color:var(--ann)}
+.x{background:none;border:0;color:var(--danger);width:auto;margin:0;padding:4px 8px;font-size:18px}
+.hide{display:none}
+#banner{background:var(--ot);color:#111;border-radius:12px;padding:12px;margin-bottom:12px;font-size:14px}
+#banner button{background:#111;color:#fff;margin-top:8px}
+#msg{font-size:13px;margin-top:8px;color:var(--mute)}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+</head>
+<body>
+<h1>⏱️ رصد ساعات العمل</h1>
+<div id="banner" class="hide"></div>
+
+<div class="card grid">
+  <div class="stat"><small>إجمالي اليوم</small><b id="td">0:00</b></div>
+  <div class="stat"><small>إضافي اليوم</small><b class="ot" id="to">0:00</b></div>
+  <div class="stat"><small>إجمالي الشهر</small><b id="md">0:00</b></div>
+  <div class="stat"><small>إضافي الشهر</small><b class="ot" id="mo">0:00</b></div>
+  <div class="stat"><small>إجازات رسمية (الشهر)</small><b class="hol" id="mh">0</b></div>
+  <div class="stat"><small>رصيد الإجازة المتبقي (يوم)</small><b class="ann" id="bal">0</b></div>
+</div>
+
+<div class="card">
+  <h2>إضافة يوم</h2>
+  <div class="grid">
+    <div class="full"><label>نوع اليوم</label>
+      <select id="type"><option value="work">يوم عمل</option><option value="holiday">إجازة رسمية</option><option value="annual">إجازة من الرصيد السنوي</option></select></div>
+    <div><label>التاريخ</label><input type="date" id="date"></div>
+    <div id="toWrap" class="hide"><label>حتى تاريخ (اختياري)</label><input type="date" id="dateTo"></div>
+    <div class="wk"><label>ساعات الدوام الرسمي</label><input type="number" id="std" step="0.5" min="0" value="8"></div>
+    <div class="wk"><label>وقت الحضور</label><input type="time" id="in" value="08:00"></div>
+    <div class="wk"><label>وقت الانصراف</label><input type="time" id="out" value="17:00"></div>
+    <div class="wk"><label>الاستراحة (دقيقة)</label><input type="number" id="brk" min="0" value="0"></div>
+    <div class="full"><label>ملاحظات</label><textarea id="note" rows="2" placeholder="اختياري"></textarea></div>
+  </div>
+  <button id="add">إضافة</button>
+</div>
+
+<div class="card">
+  <h2>بيانات الموظف (تظهر في ملف Excel)</h2>
+  <div class="grid">
+    <div class="full"><label>الاسم</label><input id="empName" dir="auto" placeholder="Khaled Amir Khalil Aly"></div>
+    <div class="full"><label>إيميل المسؤول (Administrator)</label><input type="email" id="adminEmail" dir="ltr" placeholder="admin@company.com"></div>
+    <div><label>الرقم الوظيفي (EMP ID)</label><input id="empId" dir="auto"></div>
+    <div><label>الخدمة (Service)</label><input id="empSvc" dir="auto" placeholder="Suez"></div>
+    <div><label>القسم / الموقع</label><input id="empDept" dir="auto" placeholder="Location"></div>
+    <div><label>الرصيد السنوي (أيام)</label><input type="number" id="annual" min="0" step="0.5" value="21"></div>
+    <div class="full"><label>العطلة الأسبوعية</label>
+      <select id="off"><option value="5,6">الجمعة والسبت</option><option value="5">الجمعة فقط</option><option value="6,0">السبت والأحد</option><option value="0">الأحد فقط</option></select></div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>تصدير شيت Excel (Over Time)</h2>
+  <div class="grid">
+    <div><label>الشهر</label><select id="expM"></select></div>
+    <div><label>السنة</label><input type="number" id="expY" min="2000" max="2100"></div>
+  </div>
+  <button class="sec" id="exp">تنزيل ملف Excel</button>
+  <button id="send">📧 إرسال التقرير للمسؤول</button>
+  <div id="msg"></div>
+</div>
+
+<div class="card"><h2>السجلات</h2><div id="list"></div></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const TYPES={work:"عمل",holiday:"إجازة رسمية",annual:"إجازة سنوية"};
+const MONTHS_AR=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+const MONTHS_EN=["January","February","March","April","May","June","July","August","September","October","November","December"];
+const DAYS_EN=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+const FIELDS=["adminEmail","empName","empId","empSvc","empDept","off","std","annual"];
+let data=[];
+const pad=n=>String(n).padStart(2,"0");
+const ymd=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const parse=s=>{const[a,b,c]=s.split("-").map(Number);return new Date(a,b-1,c)};
+const fmt=m=>{m=Math.max(0,Math.round(m));return Math.floor(m/60)+":"+pad(m%60)};
+const toMin=t=>{const[h,m]=t.split(":").map(Number);return h*60+m};
+const dayName=s=>parse(s).toLocaleDateString("ar",{weekday:"long"});
+const offDays=()=>$("off").value.split(",").map(Number);
+function load(){try{data=JSON.parse(localStorage.getItem("wh_data2")||"[]");
+  const f=JSON.parse(localStorage.getItem("wh_fields")||"{}");FIELDS.forEach(k=>{if(f[k]!==undefined)$(k).value=f[k]})}catch(e){data=[]}}
+function save(){try{localStorage.setItem("wh_data2",JSON.stringify(data));
+  const f={};FIELDS.forEach(k=>f[k]=$(k).value);localStorage.setItem("wh_fields",JSON.stringify(f))}catch(e){}}
+// معلومات اليوم: مجموع الدقائق، هل هو إجازة/عطلة، والإضافي
+function info(date){
+  const es=data.filter(e=>e.date===date);
+  const mins=es.reduce((s,e)=>s+(e.mins||0),0);
+  const hol=es.some(e=>e.type==="holiday"), ann=es.some(e=>e.type==="annual");
+  const off=hol||offDays().includes(parse(date).getDay());
+  const std=(parseFloat($("std").value)||0)*60;
+  const ot=off?mins:Math.max(0,mins-std);
+  return{es,mins,hol,ann,off,ot};
+}
+function render(){
+  const today=ymd(new Date()), mon=today.slice(0,7), yr=today.slice(0,4);
+  const dates=[...new Set(data.map(e=>e.date))];
+  let td=0,to=0,md=0,mo=0,mh=0,used=0;
+  const I=t=>info(t);
+  dates.forEach(d=>{const i=I(d);
+    if(d===today){td=i.mins;to=i.ot}
+    if(d.startsWith(mon)){md+=i.mins;mo+=i.ot}});
+  data.forEach(e=>{if(e.type==="holiday"&&e.date.startsWith(mon))mh++;if(e.type==="annual"&&e.date.startsWith(yr))used++});
+  $("td").textContent=fmt(td);$("to").textContent=fmt(to);$("md").textContent=fmt(md);$("mo").textContent=fmt(mo);
+  $("mh").textContent=mh;$("bal").textContent=(parseFloat($("annual").value)||0)-used;
+  const sorted=[...data].sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
+  $("list").innerHTML=sorted.length?"":'<div class="mute">لا توجد سجلات بعد</div>';
+  sorted.forEach(e=>{
+    const r=document.createElement("div");r.className="row";
+    const left=document.createElement("div");
+    const t1=document.createElement("div");t1.textContent=e.date+" · "+dayName(e.date);
+    if(e.type!=="work"){const g=document.createElement("span");g.className="tag "+(e.type==="holiday"?"hol":"ann");g.textContent=TYPES[e.type];t1.appendChild(g)}
+    left.appendChild(t1);
+    if(e.type==="work"){const t2=document.createElement("div");t2.className="mute";t2.textContent=`${e.in} ← ${e.out} | استراحة ${e.brk}د`;left.appendChild(t2)}
+    if(e.note){const n=document.createElement("div");n.className="mute";n.textContent="📝 "+e.note;left.appendChild(n)}
+    const right=document.createElement("div");right.style.textAlign="end";
+    if(e.type==="work"){const i=I(e.date);
+      right.innerHTML=`<div>${fmt(e.mins)} ساعة</div>`+(i.ot?`<div class="ot mute">إضافي اليوم ${fmt(i.ot)}</div>`:"")}
+    const x=document.createElement("button");x.className="x";x.textContent="✕";
+    x.onclick=()=>{data=data.filter(v=>v.id!==e.id);save();render()};
+    r.append(left,right,x);$("list").appendChild(r);
+  });
+}
+function syncType(){const w=$("type").value==="work";
+  document.querySelectorAll(".wk").forEach(el=>el.classList.toggle("hide",!w));
+  $("toWrap").classList.toggle("hide",w)}
+$("type").onchange=syncType;
+$("add").onclick=()=>{
+  const type=$("type").value,date=$("date").value,note=$("note").value.trim();
+  if(!date)return;
+  if(type==="work"){
+    if(!$("in").value||!$("out").value)return;
+    let a=toMin($("in").value),b=toMin($("out").value);if(b<=a)b+=1440;
+    const brk=parseInt($("brk").value)||0,mins=b-a-brk;
+    if(mins<=0){alert("المدة غير صحيحة");return}
+    data.push({id:Date.now(),date,type,in:$("in").value,out:$("out").value,brk,mins,note});
+  }else{
+    let d=parse(date),end=$("dateTo").value?parse($("dateTo").value):d,i=0;
+    if(end<d)end=d;
+    for(;d<=end&&i<60;d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1),i++)
+      data.push({id:Date.now()+i,date:ymd(d),type,mins:0,note});
+  }
+  $("note").value="";$("dateTo").value="";save();render();
+};
+FIELDS.forEach(k=>$(k).onchange=()=>{save();render();renderBanner()});
+
+// ===== تصدير Excel بنفس تصميم نموذج Over Time =====
+const GRAY="FFD0D0D0",DARK="FFAEAEAE",GREEN="FFB5E5B0",RED="FFC00000";
+const FONT="Aptos Narrow";
+const thin={style:"thin"},med={style:"medium"};
+const box=(c,b=thin)=>{c.border={top:b,left:b,bottom:b,right:b}};
+const fill=(c,argb)=>{c.fill={type:"pattern",pattern:"solid",fgColor:{argb}}};
+const st=(c,o)=>{c.font={name:FONT,size:o.size||16,bold:!!o.bold,color:o.color?{argb:o.color}:undefined};
+  c.alignment={horizontal:o.h||"center",vertical:"middle",wrapText:!!o.wrap}};
+async function buildXlsx(y,m){
+  const wb=new ExcelJS.Workbook();
+  const ws=wb.addWorksheet("Over Time",{views:[{showGridLines:false}],
+    pageSetup:{paperSize:9,orientation:"portrait",fitToPage:true,fitToWidth:1,fitToHeight:1,margins:{left:.4,right:.4,top:.4,bottom:.4,header:.2,footer:.2}}});
+  [12,20,22,19,20,36,26].forEach((w,i)=>ws.getColumn(i+1).width=w);
+  ws.getColumn(8).hidden=true;
+  // رأس الصفحة
+  ws.getRow(2).height=31.5;ws.getRow(3).height=26;ws.getRow(4).height=7;
+  [5,6,7].forEach(r=>ws.getRow(r).height=23.5);
+  const put=(a,v,o)=>{const c=ws.getCell(a);c.value=v;st(c,o);return c};
+  put("D2","EMP ID",{size:18,bold:true});
+  put("F2","Service",{size:18,bold:true,h:"left"});
+  put("G2","Department",{size:18,h:"left"});
+  const id=put("D3",$("empId").value.trim(),{size:20,bold:true,color:RED});fill(id,GRAY);box(id);
+  put("F3",$("empSvc").value.trim(),{size:18,bold:true,h:"left"});
+  put("G3",$("empDept").value.trim(),{size:18,h:"left"});
+  ws.mergeCells("D5:F5");
+  const nm=put("D5",$("empName").value.trim(),{size:18,bold:true});fill(nm,GRAY);
+  ["D5","E5","F5"].forEach(a=>box(ws.getCell(a)));
+  const yl=put("A5","Year",{size:16,bold:true});fill(yl,GRAY);box(yl);
+  const yc=put("B5",y,{size:18,bold:true,color:RED});box(yc);
+  const ml=put("A6","Month",{size:16,bold:true});fill(ml,GRAY);box(ml);
+  const mc=put("B6",MONTHS_EN[m],{size:18,bold:true,color:RED});box(mc);
+  // رأس الجدول
+  ws.getRow(8).height=32.25;
+  ws.mergeCells("A8:B8");
+  [["A8","Date / Day"],["C8","Time In"],["D8","Time Out"],["E8","Over Time"],["F8","Notes"],["G8","Holidays"]]
+    .forEach(([a,t])=>{const c=put(a,t,{size:18,bold:true});fill(c,GRAY);box(c)});
+  box(ws.getCell("B8"));
+  // الأيام (31 صفاً ثابتاً مثل النموذج)
+  const dim=new Date(y,m+1,0).getDate();
+  for(let d=1;d<=31;d++){
+    const r=8+d;ws.getRow(r).height=28.5;
+    const cells=["A","B","C","D","E","F","G"].map(l=>ws.getCell(l+r));
+    cells.forEach(c=>box(c));
+    ws.getCell("H"+r).value=0;
+    if(d>dim)continue;
+    const date=y+"-"+pad(m+1)+"-"+pad(d), dt=new Date(y,m,d), i=info(date);
+    const base={size:16,bold:i.off};
+    ws.getCell("A"+r).value=d;st(ws.getCell("A"+r),{...base,h:"center"});
+    ws.getCell("B"+r).value=DAYS_EN[dt.getDay()];st(ws.getCell("B"+r),{...base,h:"left"});
+    const works=i.es.filter(e=>e.type==="work").sort((a,b)=>a.in.localeCompare(b.in));
+    const cC=ws.getCell("C"+r),cD=ws.getCell("D"+r),cE=ws.getCell("E"+r),cF=ws.getCell("F"+r),cG=ws.getCell("G"+r);
+    st(cC,base);st(cD,base);st(cE,base);st(cF,{...base,size:14,h:"left",wrap:true});st(cG,{...base,size:14});
+    cC.numFmt=cD.numFmt="h:mm AM/PM";cE.numFmt="0.00_);[Red]\\(0.00\\)";
+    if(works.length){
+      cC.value=toMin(works[0].in)/1440;
+      cD.value=toMin(works[works.length-1].out)/1440;
+      cE.value=Math.round(i.ot/60*100)/100;
+    }
+    const notes=i.es.map(e=>e.note).filter(Boolean);
+    const brk=works.reduce((s,e)=>s+(e.brk||0),0);
+    if(brk)notes.push("Break "+brk+" min");
+    if(notes.length)cF.value=notes.join(" | ");
+    if(i.hol)cG.value="Official Holiday";else if(i.ann)cG.value="Annual Leave";
+    ws.getCell("H"+r).value=i.off?1:0;
+    if(i.off)cells.forEach(c=>fill(c,DARK));
+  }
+  // الإجماليات (معادلات حية)
+  ws.getRow(41).height=24.75;ws.getRow(42).height=24.75;ws.getRow(43).height=27;
+  ws.mergeCells("B41:D41");ws.mergeCells("B42:D42");ws.mergeCells("B43:C43");
+  const b41=put("B41","Overtime (Day Off & Holidays) Hours",{size:14,bold:true,h:"left"});
+  const b42=put("B42","Overtime (Work Days) Hours",{size:14,bold:true,h:"left"});
+  ["B41","C41","D41","E41"].forEach(a=>{fill(ws.getCell(a),GRAY);box(ws.getCell(a))});
+  ["B42","C42","D42","E42"].forEach(a=>box(ws.getCell(a)));
+  const e41=put("E41",{formula:"SUMIF(H9:H39,1,E9:E39)"},{size:16,bold:true});
+  const e42=put("E42",{formula:"SUMIF(H9:H39,0,E9:E39)"},{size:16,bold:true});
+  const e43=put("E43",{formula:"E41+E42"},{size:20,bold:true,color:RED});
+  [e41,e42,e43].forEach(c=>c.numFmt="0.00_);[Red]\\(0.00\\)");
+  put("B43","Total Calculated Hours",{size:18,bold:true,color:RED});
+  ["B43","C43","E43"].forEach(a=>{fill(ws.getCell(a),GREEN);box(ws.getCell(a),med)});
+  box(ws.getCell("D43"),med);fill(ws.getCell("D43"),GREEN);
+  // التوقيعات
+  ws.getRow(45).height=28.5;[46,47,48].forEach(r=>ws.getRow(r).height=21);
+  put("B45","Employee Signature",{size:18,bold:true});
+  put("D45","Manager Approval",{size:18,bold:true});
+  put("F45","HR Approval",{size:18,bold:true});
+  ws.pageSetup.printArea="A1:G48";
+  return wb.xlsx.writeBuffer();
+}
+async function saveFile(buf,name){
+  try{ if(window.claude&&claude.use){const dl=await claude.use("downloads"); if(dl){await dl.save({filename:name,data:buf});return}} }catch(e){if(e&&e.code==="declined")throw e}
+  const blob=new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+function summary(y,m){
+  const mk=y+"-"+pad(m+1),dates=[...new Set(data.filter(e=>e.date.startsWith(mk)).map(e=>e.date))];
+  let tot=0,otOff=0,otWork=0,hol=0,ann=0;
+  dates.forEach(d=>{const i=info(d);tot+=i.mins;if(i.off)otOff+=i.ot;else otWork+=i.ot});
+  data.forEach(e=>{if(e.date.startsWith(mk)){if(e.type==="holiday")hol++;if(e.type==="annual")ann++}});
+  return{tot,otOff,otWork,hol,ann,days:dates.length};
+}
+async function makeReport(y,m){
+  const mk=y+"-"+pad(m+1);
+  if(!data.some(e=>e.date.startsWith(mk)))throw{code:"empty"};
+  const buf=await buildXlsx(y,m);
+  const nm=($("empName").value.trim().replace(/\s+/g,"_")||"employee");
+  return{buf,name:`over_time_sheet_${nm}_${MONTHS_EN[m]}_${y}.xlsx`,sum:summary(y,m)};
+}
+const errText=e=>e&&e.code==="empty"?"لا توجد سجلات في هذا الشهر":e&&e.code==="declined"?"تم إلغاء التنزيل":"تعذر إنشاء الملف";
+$("exp").onclick=async()=>{
+  const msg=$("msg");msg.textContent="";
+  const y=parseInt($("expY").value),m=parseInt($("expM").value);
+  if(!y){msg.textContent="اكتب السنة";return}
+  try{msg.textContent="جارٍ إنشاء الملف…";const r=await makeReport(y,m);await saveFile(r.buf,r.name);msg.textContent="تم حفظ الملف ✓"}
+  catch(err){msg.textContent=errText(err)}
+};
+function sentKey(y,m){return y+"-"+pad(m+1)}
+function isSent(y,m){try{return localStorage.getItem("wh_sent")===sentKey(y,m)}catch(e){return false}}
+function markSent(y,m){try{localStorage.setItem("wh_sent",sentKey(y,m))}catch(e){}}
+async function sendReport(y,m,msg){
+  const to=$("adminEmail").value.trim();
+  if(!to){msg.textContent="اكتب إيميل المسؤول أولاً";return false}
+  try{
+    msg.textContent="جارٍ إنشاء التقرير…";
+    const r=await makeReport(y,m),S=r.sum;
+    const subject=`Over Time Report - ${$("empName").value.trim()||"Employee"} - ${MONTHS_EN[m]} ${y}`;
+    const body=`Dear Administrator,\n\nPlease find attached the over time sheet for ${MONTHS_EN[m]} ${y}.\n\nEmployee: ${$("empName").value.trim()}\nEMP ID: ${$("empId").value.trim()}\nWorking days recorded: ${S.days}\nTotal hours: ${fmt(S.tot)}\nOvertime (Day Off & Holidays): ${(S.otOff/60).toFixed(2)} h\nOvertime (Work Days): ${(S.otWork/60).toFixed(2)} h\nOfficial holidays: ${S.hol}\nAnnual leave days: ${S.ann}\n\nBest regards`;
+    const file=new File([r.buf],r.name,{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      await navigator.share({files:[file],title:subject,text:`To: ${to}\n\n`+body});
+      msg.textContent="تم فتح المشاركة: اختر تطبيق البريد (الملف مرفق) وتأكد من المستلم ✓";
+    }else{
+      await saveFile(r.buf,r.name);
+      location.href=`mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      msg.textContent="تم تنزيل الملف وفتح رسالة جاهزة: أرفق الملف المُنزَّل ثم أرسل ✓";
+    }
+    markSent(y,m);renderBanner();return true;
+  }catch(err){if(err&&err.name==="AbortError"){msg.textContent="تم الإلغاء";return false}msg.textContent=errText(err);return false}
+}
+$("send").onclick=()=>{const y=parseInt($("expY").value),m=parseInt($("expM").value);if(!y){$("msg").textContent="اكتب السنة";return}sendReport(y,m,$("msg"))};
+function renderBanner(){
+  const bn=$("banner"),n=new Date(),p=new Date(n.getFullYear(),n.getMonth()-1,1),y=p.getFullYear(),m=p.getMonth();
+  const has=data.some(e=>e.date.startsWith(sentKey(y,m)));
+  if(!$("adminEmail").value.trim()||!has||isSent(y,m)){bn.classList.add("hide");return}
+  bn.classList.remove("hide");bn.innerHTML="";
+  const t=document.createElement("div");t.textContent=`📧 تقرير شهر ${MONTHS_AR[m]} ${y} جاهز للإرسال إلى المسؤول`;
+  const b=document.createElement("button");b.textContent="إرسال الآن";
+  b.onclick=()=>sendReport(y,m,t);
+  bn.append(t,b);
+}
+(function init(){
+  MONTHS_AR.forEach((n,i)=>{const o=document.createElement("option");o.value=i;o.textContent=n;$("expM").appendChild(o)});
+  const n=new Date(),p=new Date(n.getFullYear(),n.getMonth()-1,1);
+  $("expM").value=p.getMonth();$("expY").value=p.getFullYear();
+  $("date").value=ymd(n);
+  load();syncType();render();renderBanner();
+  if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
+})();
+</script>
+</body>
+</html>
